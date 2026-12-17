@@ -192,3 +192,21 @@ At 100 pulls, ε = 0.20 had the highest mean win rate. Extra exploration gives t
 At 10,000 pulls, ε = 0.05 and 0.01 were too close to rank confidently. Their observed gap was about 0.02 percentage points, compared with a standard error of about 0.19 points for the difference. The chart shows one standard error on either side of each mean. Regret uses true probability gaps, so its ranking can differ from observed wins.
 
 Download the [summary](results/epsilon_summary.csv) or inspect [individual runs and seeds](results/epsilon_runs.csv). The sweep uses different seeds from the three-policy comparison above.
+
+## Epsilon decay experiment
+
+Does it help to explore earlier? Run `python -m experiments.epsilon_decay` to reproduce the [experiment](experiments/epsilon_decay.py). Each schedule gets 100 independent runs of 10,000 pulls. All three use an average ε of 5%, giving 500 expected exploration decisions per run. The actual count varies, and exploration can select the leading arm.
+
+![Exploration probabilities and win rates at three checkpoints](results/epsilon_decay.png)
+
+| Schedule | First to last ε | 100 pulls | 1,000 pulls | 10,000 pulls | Final mean regret |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Fixed | 5% throughout | 57.21% | **66.67%** | 68.48% | 151.62 |
+| Linear | 9% to 1% | 58.27% | 66.22% | 68.55% | 147.60 |
+| Exponential | About 21.7% to 1% | **61.36%** | 65.04% | **68.66%** | **137.98** |
+
+The percentages at each checkpoint are mean win rates since the first pull. The exponential schedule uses a shifted exponential curve with decay factor 5 over the full run. It spends about 173 expected exploration decisions in the first 1,000 pulls, compared with 50 for fixed. That helped it find B early but cost wins while it continued exploring.
+
+At 10,000 pulls, exponential led fixed by about 18 wins per run. The gap was small, and the ranking changed at 1,000 pulls. These results apply to these schedules and arm probabilities. Error bars show one standard error across runs.
+
+See the [summary](results/decay_summary.csv) and [individual checkpoints with seeds](results/decay_runs.csv).
