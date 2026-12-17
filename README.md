@@ -4,6 +4,27 @@ How can an agent learn which machine pays out most often when it can only try on
 
 The demo gives a [greedy, random, or epsilon-greedy agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, win rate, and estimated action value (Q) for each arm, followed by the total reward.
 
+## Interactive desktop simulator
+
+![Bandit Lab showing estimated arm values and the running win rate](results/simulator.png)
+
+From the repository root, use Python 3.11 with the project environment activated.
+
+```sh
+python -m pip install -r requirements.txt
+python simulator.py
+```
+
+On Windows with an existing virtual environment, launch with `.\.venv\Scripts\python.exe simulator.py`.
+
+- Choose Random, Greedy, Epsilon-greedy, Linear decay, or Exponential decay. Each session ends after 10,000 pulls.
+- Click **Step** for one pull. The active arm shows its latest reward. Compare its Q estimate with the dashed probability line of the same color.
+- Use **Start**, **Pause**, and **Resume** for continuous play. The speed slider targets 1 to 5,000 pulls per second. Faster settings batch several pulls per frame.
+- Adjust ε live in Epsilon-greedy mode. Decay modes update it automatically using the schedules from the decay experiment.
+- **Reset** clears the current run and unlocks the strategy menu. Live runs stay in memory and leave the experiment CSVs untouched.
+
+Try Greedy first. If it sticks with A or C, reset and try Epsilon-greedy with ε = 0.10. Watch how often the agent returns to B. The true probabilities are visible to you and hidden from the agent.
+
 ## Run the simulation
 
 From the repository root, run the following command in a terminal with Python 3 installed. The simulation uses only the Python standard library.
