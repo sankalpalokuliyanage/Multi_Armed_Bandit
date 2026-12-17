@@ -131,6 +131,39 @@ Run `python simulation.py` from the project root to regenerate both CSV files. E
 
 In this experiment, epsilon-greedy earned the most reward. Its final mean estimates for A, B, and C were 0.198, 0.700, and 0.398.
 
-## Next steps
+## Performance visualization
 
-- Plot reward, regret, and action values over time.
+Run these commands from the repository root to rebuild the six charts from the saved CSVs. To generate fresh data first, run `python simulation.py`.
+
+```sh
+python -m pip install -r requirements.txt
+python visualization.py
+```
+
+### Why the average can be misleading
+
+![Individual win rates for 100 runs per policy](results/algorithm_comparison.png)
+
+Greedy averaged 55.10%, yet its runs cluster around 20%, 40%, and 70%. Those are the three arms' win probabilities. The first win determines which arm greedy keeps pulling. Epsilon-greedy can switch arms, and its results cluster near 67%.
+
+### Reward over time
+
+![Mean cumulative wins over 10,000 pulls](results/cumulative_reward.png)
+
+![Running win rate by policy](results/average_reward.png)
+
+The first chart counts wins. The second divides wins by pulls so far. On a log scale, each labeled step represents ten times as many pulls, making the early changes easier to see.
+
+### Action choices and regret
+
+![Epsilon-greedy selects B on 93.13% of pulls](results/optimal_action_pct.png)
+
+![Cumulative regret grows most slowly for epsilon-greedy](results/cumulative_regret.png)
+
+Even when B leads, exploration sometimes selects A or C. This explains why regret continues to grow for epsilon-greedy.
+
+### What the agents learned
+
+![Mean Q estimates for arms A, B and C compared with their true probabilities](results/q_value_convergence.png)
+
+Here the colors identify arms within each panel. Random estimates all three probabilities accurately while continuing to sample uniformly. Epsilon-greedy also learns all three and uses those estimates to favor B.
