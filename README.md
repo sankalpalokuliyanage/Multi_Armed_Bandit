@@ -36,11 +36,30 @@ Each call to [`machine.pull()`](bandit.py) draws a fresh random number between 0
 
 This is a **Bernoulli reward**. The machine pays either 0 or 1, so the total reward equals the number of wins.
 
-## Try an experiment
+## Probability convergence experiment
 
 Run the program a few times. You might see `Total wins: 6/10` on one run and `Total wins: 8/10` on another. A 70% chance of winning means seven wins **on average** over repeated batches of ten pulls.
 
-Change `pulls` in `main.py` to 100, then 1,000. Divide the total wins by the number of pulls to get the observed win rate. With more pulls, the rate tends to settle near 0.7, though it can move farther away on any individual run.
+The [experiment](experiments/probability_convergence.py) tracks one continuous run. After each pull, it divides the total wins so far by the number of pulls. Run these commands from the repository root to install the plotting dependencies and recreate the graph.
+
+```sh
+python -m pip install -r requirements.txt
+python -m experiments.probability_convergence
+```
+
+![The running win rate fluctuates early and settles near the dashed 70% line.](results/probability_convergence.png)
+
+Each step between labeled ticks on the horizontal axis represents ten times as many pulls. The dots mark the five checkpoints from the run with random seed 42.
+
+| Pulls | Wins so far | Observed win rate |
+| ---: | ---: | ---: |
+| 10 | 8 | 80% |
+| 100 | 74 | 74% |
+| 1,000 | 692 | 69.2% |
+| 10,000 | 7,023 | 70.23% |
+| 100,000 | 70,012 | 70.012% |
+
+This illustrates the **law of large numbers**. With independent pulls at a fixed probability, the running win rate tends toward that probability. It can still move away from 70% for a while. Change the seed in the experiment to see a different path.
 
 ## Next steps
 
