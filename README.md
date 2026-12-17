@@ -2,14 +2,15 @@
 
 How can an agent learn which machine pays out most often when it can only try one at a time?
 
-The demo gives a [random agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, win rate, and estimated action value (Q) for each arm, followed by the total reward.
+The demo gives a [greedy or random agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, win rate, and estimated action value (Q) for each arm, followed by the total reward.
 
 ## Run the simulation
 
 From the repository root, run the following command in a terminal with Python 3 installed. The simulation uses only the Python standard library.
 
 ```sh
-python main.py
+python main.py                 # Greedy by default
+python main.py --agent random  # Random baseline
 ```
 
 If you already have a virtual environment named `.venv` on Windows, you can use it directly in PowerShell.
@@ -36,6 +37,12 @@ reward = env.pull(1)  # Try arm B once.
 [MultiArmedBandit](bandit.py) creates one Bandit per probability. The available actions are integers from 0 through `env.num_arms - 1`. Each pull returns only the selected arm's reward. An agent can use that feedback without knowing the probabilities.
 
 For arm B, a random draw below 0.7 earns 1. Any other draw earns 0. This is a Bernoulli reward, so adding up rewards gives the number of wins.
+
+## Greedy agent
+
+The greedy agent selects an arm with the highest current Q. It chooses uniformly among tied leaders. All three estimates start at zero, so every arm has an equal chance on the first pull.
+
+Try running the demo several times. Which machine gets the first win? With these binary rewards and zero initial values, **the first winning arm gets every remaining pull**. For example, if C wins once and then loses twice, its estimate drops to 1/3. A and B still have estimates of zero. Even though B has the highest true probability, the agent keeps choosing C.
 
 ## Random agent
 
@@ -70,7 +77,7 @@ Suppose arm B returns 1, 0, then 1. Pulls of A or C between these observations h
 | 2 | 0 | 0.5000 |
 | 3 | 1 | 0.6667 |
 
-With binary rewards, Q equals the observed win rate expressed as a fraction. The demo prints both so you can check the incremental calculation against wins divided by attempts. An untried arm displays `N/A`. The agent tracks Q while continuing to choose uniformly at random.
+With binary rewards, Q equals the observed win rate expressed as a fraction. The demo prints both so you can check the incremental calculation against wins divided by attempts. An untried arm displays `N/A`. Both agents update Q, but only the greedy agent uses it to choose actions.
 
 ## Probability convergence experiment
 
@@ -99,5 +106,5 @@ This illustrates the **law of large numbers**. With independent pulls at a fixed
 
 ## Next steps
 
-- Use the estimated values to choose actions greedily.
+- Add epsilon-greedy exploration so other arms still get a chance after the first win.
 - Compare random, greedy, and epsilon-greedy strategies by tracking cumulative reward.

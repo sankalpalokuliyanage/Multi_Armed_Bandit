@@ -1,10 +1,17 @@
-from agents import RandomAgent
+import argparse
+
+from agents import GreedyAgent, RandomAgent
 from bandit import MultiArmedBandit
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Run 30 bandit pulls.")
+    parser.add_argument("--agent", choices=["greedy", "random"], default="greedy")
+    args = parser.parse_args()
     env = MultiArmedBandit([0.2, 0.7, 0.4])
-    agent = RandomAgent(env.num_arms)
+    agent_class = GreedyAgent if args.agent == "greedy" else RandomAgent
+    agent = agent_class(env.num_arms)
+    print(f"Agent: {args.agent}")
     pulls = 30
     wins = [0] * env.num_arms
 

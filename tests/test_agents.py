@@ -1,7 +1,31 @@
 import unittest
 from unittest.mock import patch
 
-from agents import RandomAgent
+from agents import GreedyAgent, RandomAgent
+
+
+class GreedyAgentTests(unittest.TestCase):
+    @patch("agents.random.choice", return_value=2)
+    def test_initial_tie_includes_every_arm(self, choose):
+        agent = GreedyAgent(3)
+        self.assertEqual(agent.select_action(), 2)
+        choose.assert_called_once_with([0, 1, 2])
+
+    @patch("agents.random.choice", return_value=1)
+    def test_only_maxima_enter_tie(self, choose):
+        agent = GreedyAgent(3)
+        agent.update(1, 1)
+        agent.update(2, 1)
+        self.assertEqual(agent.select_action(), 1)
+        choose.assert_called_once_with([1, 2])
+
+    def test_follows_updated_estimates(self):
+        agent = GreedyAgent(3)
+        agent.update(2, 1)
+        agent.update(2, 0)
+        self.assertEqual(agent.select_action(), 2)
+        agent.update(1, 1)
+        self.assertEqual(agent.select_action(), 1)
 
 
 class RandomAgentTests(unittest.TestCase):

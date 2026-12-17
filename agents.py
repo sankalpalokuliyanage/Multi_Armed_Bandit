@@ -1,8 +1,8 @@
 import random
 
 
-class RandomAgent:
-    """Choose each arm with equal probability, regardless of past rewards."""
+class BanditAgent:
+    """Track per-arm counts and sample averages for different policies."""
 
     def __init__(self, num_arms: int):
         if type(num_arms) is not int or num_arms < 1:
@@ -10,9 +10,6 @@ class RandomAgent:
         self.num_arms = num_arms
         self.counts = [0] * num_arms
         self.q_values = [0.0] * num_arms
-
-    def select_action(self) -> int:
-        return random.randrange(self.num_arms)
 
     def update(self, action: int, reward: int) -> None:
         """Update the selected arm's average after one Bernoulli reward."""
@@ -24,3 +21,20 @@ class RandomAgent:
         self.counts[action] += 1
         n = self.counts[action]
         self.q_values[action] += (reward - self.q_values[action]) / n
+
+
+class RandomAgent(BanditAgent):
+    def select_action(self) -> int:
+        return random.randrange(self.num_arms)
+
+
+class GreedyAgent(BanditAgent):
+    """Choose a highest-valued arm, breaking ties uniformly at random."""
+
+    def select_action(self) -> int:
+        best_value = max(self.q_values)
+        best_actions = [
+            action for action, value in enumerate(self.q_values)
+            if value == best_value
+        ]
+        return random.choice(best_actions)
