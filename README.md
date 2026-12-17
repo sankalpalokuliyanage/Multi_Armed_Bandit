@@ -1,18 +1,70 @@
-# Multi-Armed Bandit
+![Bandit Lab — Multi-armed bandit win rates for three strategies over 10,000 pulls](docs/bandit-lab.png)
 
-How can an agent learn which machine pays out most often when it can only try one at a time?
+# Bandit Lab and the Multi-Armed Bandit
 
-**Bandit Lab** lets you follow a single decision in a desktop simulator, run a 30-pull example in a terminal, and compare strategies across repeated experiments. The three arms win with probabilities of 20%, 70%, and 40%. The agent sees only the reward for the arm it chooses.
+**You have 100 turns and three machines. Which one would you try next?**
 
-**Key result.** Across 100 runs of 10,000 pulls, epsilon-greedy (ε = 0.10) averaged 67.23% wins, greedy averaged 55.10%, and random selection averaged 43.32%. The [individual runs](#performance-visualization) show why greedy sometimes looks excellent in a single demo.
+Each turn, pick one machine. A win earns **1 point**. A loss earns **0**. You only see the result of your own choice. Your goal is to collect as many points as possible.
 
-[Desktop simulator](#interactive-desktop-simulator) · [Terminal demo](#run-the-simulation) · [Q estimates](#estimating-action-values) · [Epsilon sweep](#epsilon-parameter-experiment) · [Decay](#epsilon-decay-experiment) · [Reproduce results](#reproduce-results-and-run-tests)
+[How it works](#how-it-works) · [See the results](#what-happened) · [Try the simulator](#try-the-simulator) · [Run the code](#run-the-simulation) · [Explore the experiments](#explore-the-experiments)
 
-## Interactive desktop simulator
+## How it works
 
-![Bandit Lab showing estimated arm values and the running win rate](results/simulator.png)
+Imagine you try **C** first and win. Do you stick with it or give **A** and **B** a chance?
 
-Tested on Windows with Python 3.11. From the repository root, create a virtual environment once and launch the simulator in PowerShell.
+<details>
+<summary><strong>Reveal the hidden chances of winning</strong></summary>
+
+| Machine A | Machine B | Machine C |
+| :---: | :---: | :---: |
+| 20% | **70%** | 40% |
+| About 2 wins in 10 | About 7 wins in 10 | About 4 wins in 10 |
+
+B gives you the best chance on each turn. It can still lose several times in a row. Winning once on C tells you very little about how it compares with B.
+
+</details>
+
+In reinforcement learning, the player is the **agent**. Each machine is an **arm**, one try is a **pull**, and the point you earn is the **reward**. Bandit Lab lets a computer play using different rules.
+
+| Strategy | What would it do after that first win on C? |
+| --- | --- |
+| **Random** | Give all three machines an equal chance on the next turn. |
+| **Greedy** | Keep choosing C. It has the only positive score so far. |
+| **Epsilon-greedy** | Usually choose C, but sometimes try a random machine. This gives it a chance to discover B. |
+
+Trying a machine to learn more is **exploration**. Choosing the one that looks best so far is **exploitation**. The setting **ε** (epsilon) controls how often the agent explores. At ε = 0.10, it makes a random choice about once every ten turns. That choice can include the current favorite.
+
+## What happened?
+
+We let each strategy play 100 games of 10,000 turns. Each game started with a fresh agent.
+
+| Strategy | Average win rate | Average wins per game |
+| --- | ---: | ---: |
+| Random | 43.32% | 4,332 |
+| Greedy | 55.10% | 5,510 |
+| **Epsilon-greedy (ε = 0.10)** | **67.23%** | **6,723** |
+
+**Occasionally trying other machines earned about 1,213 extra wins per game** compared with always sticking to the current favorite.
+
+![Win rates across 100 games per strategy. Greedy results cluster near 20%, 40% and 70%.](results/algorithm_comparison.png)
+
+Each dot is one game. The diamond marks the average. In the banner above, the lines show how the average win rate changed as the games progressed. Notice the three groups of dots in the Greedy row. They line up with the machines' three win probabilities. Whichever machine wins first keeps getting picked, so a lucky start can make Greedy look great in a single game.
+
+## Try the simulator
+
+![Bandit Lab after 150 turns. B has been tried 121 times, with an estimated win rate of 71.9%.](results/simulator.png)
+
+**Read the screen above.** The agent chose B on 121 of 150 turns. The label **Q = 0.719** means it won 71.9% of its tries on B. The overall win rate is lower, 64.7%, because it includes all three machines.
+
+1. Choose **Greedy** and click **Step** until you see the first win. Watch which arm gets picked next.
+2. Click **Resume**. After about 100 turns, click **Pause**. Did the agent ever try all three arms?
+3. Click **Reset**, choose **Epsilon-greedy**, and leave ε at **0.10**. Watch whether the agent changes its favorite.
+
+The dashed lines show the real chances of winning. You can see them, but the agent learns only from its rewards.
+
+### Launch on Windows
+
+Install Python 3.11, download and unzip this repository or clone it, and open PowerShell in the project folder. Run these commands once to create a separate Python environment, install the packages, and open the app.
 
 ```powershell
 python -m venv .venv
@@ -20,19 +72,21 @@ python -m venv .venv
 .\.venv\Scripts\python.exe simulator.py
 ```
 
-For later sessions, run only the last command. In the examples below, use `.\.venv\Scripts\python.exe` in place of `python` if the environment is inactive.
+For later sessions, run only the last command. For the examples below, replace `python` with `.\.venv\Scripts\python.exe` if the environment is inactive.
 
-- Choose Random, Greedy, Epsilon-greedy, Linear decay, or Exponential decay. Each session ends after 10,000 pulls.
-- Click **Step** for one pull. The active arm shows its latest reward. Compare its Q estimate with the dashed probability line of the same color.
-- Use **Start**, **Pause**, and **Resume** for continuous play. The speed slider targets 1 to 5,000 pulls per second. Faster settings batch several pulls per frame.
-- Adjust ε live in Epsilon-greedy mode. Decay modes update it automatically using the schedules from the decay experiment.
-- **Reset** clears the current run and unlocks the strategy menu. Live runs stay in memory and leave the experiment CSVs untouched.
+<details>
+<summary><strong>Simulator controls and live scores</strong></summary>
 
-Try Greedy first. If it sticks with A or C, reset and try Epsilon-greedy with ε = 0.10. Watch how often the agent returns to B. The true probabilities are visible to you and hidden from the agent.
+- **Speed** adjusts how fast the simulation runs, from 1 to 5,000 pulls per second. Faster settings group pulls into batches.
+- **ε** changes the exploration probability in Epsilon-greedy mode. Linear and Exponential decay reduce it automatically.
+- **Best arm %** shows how often the agent picked B. **Regret** estimates how many wins it gave up by choosing A or C.
+- **Reset** clears the current game and unlocks the strategy menu. Games stop after 10,000 turns. The saved experiment files stay unchanged.
+
+</details>
 
 ## Run the simulation
 
-From the repository root, run the following command in a terminal with Python 3 installed. The simulation uses only the Python standard library.
+For a quick 30-turn game, run any one of these commands from the project folder. This terminal demo needs only Python.
 
 ```sh
 python main.py                 # Greedy by default
@@ -41,13 +95,10 @@ python main.py --agent epsilon-greedy  # Default epsilon of 0.1
 python main.py --agent epsilon-greedy --epsilon 0.25
 ```
 
-If you already have a virtual environment named `.venv` on Windows, you can use it directly in PowerShell.
+<details>
+<summary><strong>How the Python code chooses an arm and updates Q</strong></summary>
 
-```powershell
-.\.venv\Scripts\python.exe main.py
-```
-
-## How actions select arms
+### How actions select arms
 
 ```python
 from bandit import MultiArmedBandit
@@ -66,13 +117,13 @@ reward = env.pull(1)  # Try arm B once.
 
 For arm B, a random draw below 0.7 earns 1. Any other draw earns 0. This is a Bernoulli reward, so adding up rewards gives the number of wins.
 
-## Greedy agent
+### Greedy agent
 
 The greedy agent selects an arm with the highest current Q. It chooses uniformly among tied leaders. All three estimates start at zero, so every arm has an equal chance on the first pull.
 
 Try running the demo several times. Which machine gets the first win? With these binary rewards and zero initial values, **the first winning arm gets every remaining pull**. For example, if C wins once and then loses twice, its estimate drops to 1/3. A and B still have estimates of zero. Even though B has the highest true probability, the agent keeps choosing C.
 
-## Epsilon-greedy agent
+### Epsilon-greedy agent
 
 On each pull, the agent explores with probability ε by choosing uniformly from all arms. Otherwise, it uses the greedy rule, including random tie-breaking. Both paths update the selected arm's Q estimate.
 
@@ -80,13 +131,15 @@ With ε = 0.1 and B as the sole leader, B has a 90% chance of selection through 
 
 Try `--epsilon 0` for pure greedy selection or `--epsilon 1` for uniform random selection.
 
-## Random agent
+### Random agent
 
 In [main.py](main.py), the agent knows only how many arms are available.
 
 ```python
 from agents import RandomAgent
+from bandit import MultiArmedBandit
 
+env = MultiArmedBandit([0.2, 0.7, 0.4])
 agent = RandomAgent(env.num_arms)
 action = agent.select_action()
 reward = env.pull(action)
@@ -97,7 +150,7 @@ Each arm has a 1 in 3 chance of selection on every pull. The same arm can be sel
 
 The expected reward per pull is (0.2 + 0.7 + 0.4) / 3, or about 0.433. Over 30 pulls, that gives **13 wins on average**. Individual runs vary. This gives us a baseline for comparing agents that learn from rewards.
 
-## Estimating action values
+### Estimating action values
 
 Q estimates the average reward for one arm. After each pull, the agent increments that arm's count and updates only its estimate.
 
@@ -117,7 +170,16 @@ Suppose arm B returns 1, 0, then 1. Pulls of A or C between these observations h
 
 With binary rewards, Q equals the observed win rate expressed as a fraction. The demo prints both so you can check the incremental calculation against wins divided by attempts. An untried arm displays `N/A`. All three agents update Q. Greedy and epsilon-greedy use it to choose actions.
 
-## Probability convergence experiment
+</details>
+
+## Explore the experiments
+
+Open any question to see its graphs, numbers, and Python commands. Each experiment uses the same three machines or isolates one of them.
+
+<details>
+<summary><strong>Why does a 70% machine sometimes win 8 times out of 10?</strong></summary>
+
+### Probability convergence experiment
 
 The original single-arm experiment focuses on a machine with a 70% chance of winning.
 
@@ -142,7 +204,12 @@ Each step between labeled ticks on the horizontal axis represents ten times as m
 
 This illustrates the **law of large numbers**. With independent pulls at a fixed probability, the running win rate tends toward that probability. It can still move away from 70% for a while. Change the seed in the experiment to see a different path.
 
-## Training and reward tracking
+</details>
+
+<details>
+<summary><strong>How do we measure learning and missed opportunities?</strong></summary>
+
+### Training and reward tracking
 
 Run `python simulation.py` from the project root to regenerate both CSV files. Each policy starts fresh 100 times, with 10,000 pulls per run. Each run has its own reproducible seed. The evaluator uses the true probabilities to score decisions. Agents receive only their chosen arm's reward.
 
@@ -159,7 +226,7 @@ Run `python simulation.py` from the project root to regenerate both CSV files. E
 
 In this experiment, epsilon-greedy earned the most reward. Its final mean estimates for A, B, and C were 0.198, 0.700, and 0.398.
 
-## Performance visualization
+### Performance visualization
 
 Run these commands from the repository root to rebuild the six charts from the saved CSVs. To generate fresh data first, run `python simulation.py`.
 
@@ -168,13 +235,7 @@ python -m pip install -r requirements.txt
 python visualization.py
 ```
 
-### Why the average can be misleading
-
-![Individual win rates for 100 runs per policy](results/algorithm_comparison.png)
-
-Greedy averaged 55.10%, yet its runs cluster around 20%, 40%, and 70%. Those are the three arms' win probabilities. The first win determines which arm greedy keeps pulling. Epsilon-greedy can switch arms, and its results cluster near 67%.
-
-### Reward over time
+#### Reward over time
 
 ![Mean cumulative wins over 10,000 pulls](results/cumulative_reward.png)
 
@@ -182,7 +243,7 @@ Greedy averaged 55.10%, yet its runs cluster around 20%, 40%, and 70%. Those are
 
 The first chart counts wins. The second divides wins by pulls so far. On a log scale, each labeled step represents ten times as many pulls, making the early changes easier to see.
 
-### Action choices and regret
+#### Action choices and regret
 
 ![Epsilon-greedy selects B on 93.13% of pulls](results/optimal_action_pct.png)
 
@@ -190,13 +251,18 @@ The first chart counts wins. The second divides wins by pulls so far. On a log s
 
 Even when B leads, exploration sometimes selects A or C. This explains why regret continues to grow for epsilon-greedy.
 
-### What the agents learned
+#### What the agents learned
 
 ![Mean Q estimates for arms A, B and C compared with their true probabilities](results/q_value_convergence.png)
 
 Here the colors identify arms within each panel. Random estimates all three probabilities accurately while continuing to sample uniformly. Epsilon-greedy also learns all three and uses those estimates to favor B.
 
-## Epsilon parameter experiment
+</details>
+
+<details>
+<summary><strong>How often should the agent explore?</strong></summary>
+
+### Epsilon parameter experiment
 
 How much exploration pays off when the agent has only 100 pulls? What changes after 10,000?
 
@@ -221,7 +287,12 @@ At 10,000 pulls, ε = 0.05 and 0.01 were too close to rank confidently. Their ob
 
 Download the [summary](results/epsilon_summary.csv) or inspect [individual runs and seeds](results/epsilon_runs.csv). The sweep uses different seeds from the three-policy comparison above.
 
-## Epsilon decay experiment
+</details>
+
+<details>
+<summary><strong>Does exploring more at the beginning help?</strong></summary>
+
+### Epsilon decay experiment
 
 Does it help to explore earlier? Run `python -m experiments.epsilon_decay` to reproduce the [experiment](experiments/epsilon_decay.py). Each schedule gets 100 independent runs of 10,000 pulls. All three use an average ε of 5%, giving 500 expected exploration decisions per run. The actual count varies, and exploration can select the leading arm.
 
@@ -239,6 +310,8 @@ At 10,000 pulls, exponential led fixed by about 18 wins per run. The gap was sma
 
 See the [summary](results/decay_summary.csv) and [individual checkpoints with seeds](results/decay_runs.csv).
 
+</details>
+
 ## Reproduce results and run tests
 
 The repository includes the [saved data and figures](results/). Run the commands below from the project root with the virtual environment active. Each experiment replaces its own output files. The desktop simulator and terminal demo leave them untouched.
@@ -253,3 +326,5 @@ The repository includes the [saved data and figures](results/). Run the commands
 | `python -m unittest discover -s tests` | Check the environment, policies, metrics, schedules, desktop controls, and saved results |
 
 The experiments record their seeds so runs can be repeated. Interactive sessions use fresh randomness. All comparisons assume independent binary rewards and constant arm probabilities. The strongest schedule can change with the number of pulls or the environment.
+
+[Back to top](#bandit-lab-and-the-multi-armed-bandit)
