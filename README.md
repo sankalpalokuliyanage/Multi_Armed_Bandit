@@ -2,7 +2,7 @@
 
 How can an agent learn which machine pays out most often when it can only try one at a time?
 
-The demo gives a [random agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, and win rate for each arm, followed by the total reward.
+The demo gives a [random agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, win rate, and estimated action value (Q) for each arm, followed by the total reward.
 
 ## Run the simulation
 
@@ -45,11 +45,32 @@ In [main.py](main.py), the agent knows only how many arms are available.
 agent = RandomAgent(env.num_arms)
 action = agent.select_action()
 reward = env.pull(action)
+agent.update(action, reward)
 ```
 
 Each arm has a 1 in 3 chance of selection on every pull. The same arm can be selected twice in a row. Even after a win, the agent keeps those odds unchanged.
 
 The expected reward per pull is (0.2 + 0.7 + 0.4) / 3, or about 0.433. Over 30 pulls, that gives **13 wins on average**. Individual runs vary. This gives us a baseline for comparing agents that learn from rewards.
+
+## Estimating action values
+
+Q estimates the average reward for one arm. After each pull, the agent increments that arm's count and updates only its estimate.
+
+```python
+self.counts[action] += 1
+n = self.counts[action]
+self.q_values[action] += (reward - self.q_values[action]) / n
+```
+
+Suppose arm B returns 1, 0, then 1. Pulls of A or C between these observations have no effect on B.
+
+| Pulls of B | Reward | Updated Q for B |
+| ---: | ---: | ---: |
+| 1 | 1 | 1.0000 |
+| 2 | 0 | 0.5000 |
+| 3 | 1 | 0.6667 |
+
+With binary rewards, Q equals the observed win rate expressed as a fraction. The demo prints both so you can check the incremental calculation against wins divided by attempts. An untried arm displays `N/A`. The agent tracks Q while continuing to choose uniformly at random.
 
 ## Probability convergence experiment
 
@@ -78,5 +99,5 @@ This illustrates the **law of large numbers**. With independent pulls at a fixed
 
 ## Next steps
 
-- Estimate each arm's average reward from past pulls.
+- Use the estimated values to choose actions greedily.
 - Compare random, greedy, and epsilon-greedy strategies by tracking cumulative reward.
