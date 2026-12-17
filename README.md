@@ -2,20 +2,25 @@
 
 How can an agent learn which machine pays out most often when it can only try one at a time?
 
-The demo gives a [greedy, random, or epsilon-greedy agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, win rate, and estimated action value (Q) for each arm, followed by the total reward.
+**Bandit Lab** lets you follow a single decision in a desktop simulator, run a 30-pull example in a terminal, and compare strategies across repeated experiments. The three arms win with probabilities of 20%, 70%, and 40%. The agent sees only the reward for the arm it chooses.
+
+**Key result.** Across 100 runs of 10,000 pulls, epsilon-greedy (ε = 0.10) averaged 67.23% wins, greedy averaged 55.10%, and random selection averaged 43.32%. The [individual runs](#performance-visualization) show why greedy sometimes looks excellent in a single demo.
+
+[Desktop simulator](#interactive-desktop-simulator) · [Terminal demo](#run-the-simulation) · [Q estimates](#estimating-action-values) · [Epsilon sweep](#epsilon-parameter-experiment) · [Decay](#epsilon-decay-experiment) · [Reproduce results](#reproduce-results-and-run-tests)
 
 ## Interactive desktop simulator
 
 ![Bandit Lab showing estimated arm values and the running win rate](results/simulator.png)
 
-From the repository root, use Python 3.11 with the project environment activated.
+Tested on Windows with Python 3.11. From the repository root, create a virtual environment once and launch the simulator in PowerShell.
 
-```sh
-python -m pip install -r requirements.txt
-python simulator.py
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe simulator.py
 ```
 
-On Windows with an existing virtual environment, launch with `.\.venv\Scripts\python.exe simulator.py`.
+For later sessions, run only the last command. In the examples below, use `.\.venv\Scripts\python.exe` in place of `python` if the environment is inactive.
 
 - Choose Random, Greedy, Epsilon-greedy, Linear decay, or Exponential decay. Each session ends after 10,000 pulls.
 - Click **Step** for one pull. The active arm shows its latest reward. Compare its Q estimate with the dashed probability line of the same color.
@@ -80,6 +85,8 @@ Try `--epsilon 0` for pure greedy selection or `--epsilon 1` for uniform random 
 In [main.py](main.py), the agent knows only how many arms are available.
 
 ```python
+from agents import RandomAgent
+
 agent = RandomAgent(env.num_arms)
 action = agent.select_action()
 reward = env.pull(action)
@@ -231,3 +238,18 @@ The percentages at each checkpoint are mean win rates since the first pull. The 
 At 10,000 pulls, exponential led fixed by about 18 wins per run. The gap was small, and the ranking changed at 1,000 pulls. These results apply to these schedules and arm probabilities. Error bars show one standard error across runs.
 
 See the [summary](results/decay_summary.csv) and [individual checkpoints with seeds](results/decay_runs.csv).
+
+## Reproduce results and run tests
+
+The repository includes the [saved data and figures](results/). Run the commands below from the project root with the virtual environment active. Each experiment replaces its own output files. The desktop simulator and terminal demo leave them untouched.
+
+| Command | Purpose |
+| --- | --- |
+| `python -m experiments.probability_convergence` | Track one arm over 100,000 pulls |
+| `python simulation.py` | Generate the three-policy training history and run summaries |
+| `python visualization.py` | Build six charts from the training CSVs |
+| `python -m experiments.epsilon_sweep` | Test eight fixed exploration rates |
+| `python -m experiments.epsilon_decay` | Compare three schedules with equal expected exploration |
+| `python -m unittest discover -s tests` | Check the environment, policies, metrics, schedules, desktop controls, and saved results |
+
+The experiments record their seeds so runs can be repeated. Interactive sessions use fresh randomness. All comparisons assume independent binary rewards and constant arm probabilities. The strongest schedule can change with the number of pulls or the environment.
