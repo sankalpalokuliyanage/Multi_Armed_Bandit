@@ -1,19 +1,22 @@
-![Bandit Lab — Multi-armed bandit win rates for three strategies over 10,000 pulls](docs/bandit-lab.png)
+![Bandit Lab — Three machines with win probabilities of 20%, 70%, and 40%](docs/bandit-lab.png)
 
 # Bandit Lab and the Multi-Armed Bandit
+
+How can an agent learn which machine pays out most often when it can only try one at a time?
 
 **You have 100 turns and three machines. Which one would you try next?**
 
 Each turn, pick one machine. A win earns **1 point**. A loss earns **0**. You only see the result of your own choice. Your goal is to collect as many points as possible.
 
-[How it works](#how-it-works) · [See the results](#what-happened) · [Try the simulator](#try-the-simulator) · [Run the code](#run-the-simulation) · [Explore the experiments](#explore-the-experiments)
+[How it works](#how-it-works) · [See the results](#what-happened) · [Try the simulator](#try-the-simulator) · [Run the code](#run-the-simulation) · [Learn Q-values](#estimating-action-values) · [Experiments](#explore-the-experiments) · [Tests](#reproduce-results-and-run-tests)
+
+You can follow the examples without installing anything. To try it yourself, use the desktop simulator or play 30 turns in the terminal.
 
 ## How it works
 
-Imagine you try **C** first and win. Do you stick with it or give **A** and **B** a chance?
+The banner shows you the answer, but the player starts with no information. Each machine has ten lights. Seven lights on B mean a 70% chance of winning **on every turn**. The lights describe the odds. They do not count down after a win.
 
-<details>
-<summary><strong>Reveal the hidden chances of winning</strong></summary>
+Imagine you try **C** first and win. Do you stick with it or give **A** and **B** a chance?
 
 | Machine A | Machine B | Machine C |
 | :---: | :---: | :---: |
@@ -21,8 +24,6 @@ Imagine you try **C** first and win. Do you stick with it or give **A** and **B*
 | About 2 wins in 10 | About 7 wins in 10 | About 4 wins in 10 |
 
 B gives you the best chance on each turn. It can still lose several times in a row. Winning once on C tells you very little about how it compares with B.
-
-</details>
 
 In reinforcement learning, the player is the **agent**. Each machine is an **arm**, one try is a **pull**, and the point you earn is the **reward**. Bandit Lab lets a computer play using different rules.
 
@@ -48,7 +49,9 @@ We let each strategy play 100 games of 10,000 turns. Each game started with a fr
 
 ![Win rates across 100 games per strategy. Greedy results cluster near 20%, 40% and 70%.](results/algorithm_comparison.png)
 
-Each dot is one game. The diamond marks the average. In the banner above, the lines show how the average win rate changed as the games progressed. Notice the three groups of dots in the Greedy row. They line up with the machines' three win probabilities. Whichever machine wins first keeps getting picked, so a lucky start can make Greedy look great in a single game.
+### Why the average can be misleading
+
+Each dot is one game. The diamond marks the average. Notice the three groups of dots in the Greedy row. They line up with the machines' three win probabilities. Whichever machine wins first keeps getting picked, so a lucky start can make Greedy look great in a single game.
 
 ## Try the simulator
 
@@ -64,6 +67,8 @@ The dashed lines show the real chances of winning. You can see them, but the age
 
 ### Launch on Windows
 
+Tested on Windows with Python 3.11.
+
 Install Python 3.11, download and unzip this repository or clone it, and open PowerShell in the project folder. Run these commands once to create a separate Python environment, install the packages, and open the app.
 
 ```powershell
@@ -74,15 +79,12 @@ python -m venv .venv
 
 For later sessions, run only the last command. For the examples below, replace `python` with `.\.venv\Scripts\python.exe` if the environment is inactive.
 
-<details>
-<summary><strong>Simulator controls and live scores</strong></summary>
+### Simulator controls and live scores
 
 - **Speed** adjusts how fast the simulation runs, from 1 to 5,000 pulls per second. Faster settings group pulls into batches.
 - **ε** changes the exploration probability in Epsilon-greedy mode. Linear and Exponential decay reduce it automatically.
 - **Best arm %** shows how often the agent picked B. **Regret** estimates how many wins it gave up by choosing A or C.
 - **Reset** clears the current game and unlocks the strategy menu. Games stop after 10,000 turns. The saved experiment files stay unchanged.
-
-</details>
 
 ## Run the simulation
 
@@ -95,8 +97,31 @@ python main.py --agent epsilon-greedy  # Default epsilon of 0.1
 python main.py --agent epsilon-greedy --epsilon 0.25
 ```
 
-<details>
-<summary><strong>How the Python code chooses an arm and updates Q</strong></summary>
+On Windows, you can also run the demo directly in an existing virtual environment.
+
+```powershell
+.\.venv\Scripts\python.exe main.py
+```
+
+## Inside the learning loop
+
+A **policy** is the rule the agent follows when it picks a machine. All five simulator modes use the same basic loop. The policy changes which arm gets the next turn.
+
+```text
+Choose an arm  →  Pull it  →  Observe 0 or 1  →  Update its score
+      ↑                                               │
+      └────────────────── Next turn ───────────────────┘
+```
+
+| Part | Meaning in this game | Where to look |
+| --- | --- | --- |
+| Environment | The three machines and their hidden odds | [bandit.py](bandit.py) |
+| Agent | The player that chooses a machine | [agents.py](agents.py) |
+| Action | A choice of A, B, or C | [main.py](main.py) |
+| Reward | The outcome of one pull | [bandit.py](bandit.py) |
+| Q-value | The agent's estimate of how often that arm wins | [agents.py](agents.py) |
+
+The machines keep the same odds throughout the game. Pulling A today does not change B's chances tomorrow. What changes is the agent's knowledge.
 
 ### How actions select arms
 
@@ -152,7 +177,14 @@ The expected reward per pull is (0.2 + 0.7 + 0.4) / 3, or about 0.433. Over 30 p
 
 ### Estimating action values
 
-Q estimates the average reward for one arm. After each pull, the agent increments that arm's count and updates only its estimate.
+For each arm, keep two numbers. **N** counts how often you tried it. **Q** estimates the average reward for that arm. If B won 6 times in 9 pulls, its Q is 6 ÷ 9, or about 0.667. Pulls of A and C do not enter that calculation.
+
+$$
+Q_{\mathrm{new}} = Q_{\mathrm{old}} + \frac{R - Q_{\mathrm{old}}}{N}
+$$
+
+Here, **R** is the latest reward and **N** includes the latest pull. The difference between the reward and the old estimate tells us which direction to move. Dividing by N makes each new observation matter less as evidence accumulates.
+After each pull, the agent increments that arm's count and updates only its estimate.
 
 ```python
 self.counts[action] += 1
@@ -168,18 +200,25 @@ Suppose arm B returns 1, 0, then 1. Pulls of A or C between these observations h
 | 2 | 0 | 0.5000 |
 | 3 | 1 | 0.6667 |
 
-With binary rewards, Q equals the observed win rate expressed as a fraction. The demo prints both so you can check the incremental calculation against wins divided by attempts. An untried arm displays `N/A`. All three agents update Q. Greedy and epsilon-greedy use it to choose actions.
+On the third pull, the old estimate was 0.5. The new reward was 1. The update adds (1 − 0.5) ÷ 3, giving 0.6667. Counting the two wins in three tries gives the same answer. This lets the agent update its estimate without saving every reward.
 
-</details>
+With binary rewards, Q equals the observed win rate expressed as a fraction. The demo prints both so you can check the incremental calculation against wins divided by attempts. An untried arm displays `N/A`. All three agents update Q. Greedy and epsilon-greedy use it to choose actions.
 
 ## Explore the experiments
 
-Open any question to see its graphs, numbers, and Python commands. Each experiment uses the same three machines or isolates one of them.
+A **run** is a fresh game. A **checkpoint** is a moment when we record the score during that game. For example, the 100-turn and 1,000-turn scores come from the same game. Starting over 100 times helps us see whether a strategy depends on a lucky first win.
 
-<details>
-<summary><strong>Why does a 70% machine sometimes win 8 times out of 10?</strong></summary>
+| Question | Experiment |
+| --- | --- |
+| Can ten pulls tell us the true odds? | [Probability convergence](#probability-convergence-experiment) |
+| Which strategy earns more points? | [Training and reward tracking](#training-and-reward-tracking) |
+| How do the agents change over time? | [Performance charts](#performance-visualization) |
+| What happens when we change ε? | [Eight fixed settings](#epsilon-parameter-experiment) |
+| When should we explore? | [Epsilon decay](#epsilon-decay-experiment) |
 
 ### Probability convergence experiment
+
+**Why does a 70% machine sometimes win 8 times out of 10?**
 
 The original single-arm experiment focuses on a machine with a 70% chance of winning.
 
@@ -204,12 +243,9 @@ Each step between labeled ticks on the horizontal axis represents ten times as m
 
 This illustrates the **law of large numbers**. With independent pulls at a fixed probability, the running win rate tends toward that probability. It can still move away from 70% for a while. Change the seed in the experiment to see a different path.
 
-</details>
-
-<details>
-<summary><strong>How do we measure learning and missed opportunities?</strong></summary>
-
 ### Training and reward tracking
+
+**How do we measure learning and missed opportunities?**
 
 Run `python simulation.py` from the project root to regenerate both CSV files. Each policy starts fresh 100 times, with 10,000 pulls per run. Each run has its own reproducible seed. The evaluator uses the true probabilities to score decisions. Agents receive only their chosen arm's reward.
 
@@ -249,6 +285,8 @@ The first chart counts wins. The second divides wins by pulls so far. On a log s
 
 ![Cumulative regret grows most slowly for epsilon-greedy](results/cumulative_regret.png)
 
+Suppose you pick A and win. Your score goes up by one point. Regret also goes up by 0.5 because the chance of winning was 0.2 on A and 0.7 on B. If you pick B and lose, the reward is zero and the regret for that decision is also zero. The score tells you what happened. Regret measures the cost of the choice given the odds.
+
 Even when B leads, exploration sometimes selects A or C. This explains why regret continues to grow for epsilon-greedy.
 
 #### What the agents learned
@@ -257,12 +295,9 @@ Even when B leads, exploration sometimes selects A or C. This explains why regre
 
 Here the colors identify arms within each panel. Random estimates all three probabilities accurately while continuing to sample uniformly. Epsilon-greedy also learns all three and uses those estimates to favor B.
 
-</details>
-
-<details>
-<summary><strong>How often should the agent explore?</strong></summary>
-
 ### Epsilon parameter experiment
+
+Epsilon is a **hyperparameter**, a setting we choose before training. A **sweep** means repeating the same experiment with several values of that setting. At ε = 0.05 the agent explores about five times in 100 pulls. It may choose its favorite even on those five turns.
 
 How much exploration pays off when the agent has only 100 pulls? What changes after 10,000?
 
@@ -287,14 +322,11 @@ At 10,000 pulls, ε = 0.05 and 0.01 were too close to rank confidently. Their ob
 
 Download the [summary](results/epsilon_summary.csv) or inspect [individual runs and seeds](results/epsilon_runs.csv). The sweep uses different seeds from the three-policy comparison above.
 
-</details>
-
-<details>
-<summary><strong>Does exploring more at the beginning help?</strong></summary>
-
 ### Epsilon decay experiment
 
-Does it help to explore earlier? Run `python -m experiments.epsilon_decay` to reproduce the [experiment](experiments/epsilon_decay.py). Each schedule gets 100 independent runs of 10,000 pulls. All three use an average ε of 5%, giving 500 expected exploration decisions per run. The actual count varies, and exploration can select the leading arm.
+Imagine having about 500 chances to explore over 10,000 turns. **Fixed** spreads them evenly. **Linear** lowers the chance of exploring by the same amount each turn. **Exponential** lowers it quickly at first and then more slowly. The agent flips a new weighted coin on every turn, so the exact number varies.
+
+Run `python -m experiments.epsilon_decay` to reproduce the [experiment](experiments/epsilon_decay.py). Each schedule gets 100 independent runs of 10,000 pulls. All three use an average ε of 5%, giving 500 expected exploration decisions per run. The actual count varies, and exploration can select the leading arm.
 
 ![Exploration probabilities and win rates at three checkpoints](results/epsilon_decay.png)
 
@@ -310,7 +342,9 @@ At 10,000 pulls, exponential led fixed by about 18 wins per run. The gap was sma
 
 See the [summary](results/decay_summary.csv) and [individual checkpoints with seeds](results/decay_runs.csv).
 
-</details>
+## What to remember
+
+Random can estimate the odds accurately and still earn few points because it ignores those estimates. Greedy uses its estimates immediately, so one early win can decide the entire game. Epsilon-greedy keeps giving the other arms a chance. How much exploration helps depends on how many turns you have.
 
 ## Reproduce results and run tests
 
