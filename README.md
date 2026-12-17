@@ -167,3 +167,28 @@ Even when B leads, exploration sometimes selects A or C. This explains why regre
 ![Mean Q estimates for arms A, B and C compared with their true probabilities](results/q_value_convergence.png)
 
 Here the colors identify arms within each panel. Random estimates all three probabilities accurately while continuing to sample uniformly. Epsilon-greedy also learns all three and uses those estimates to favor B.
+
+## Epsilon parameter experiment
+
+How much exploration pays off when the agent has only 100 pulls? What changes after 10,000?
+
+Run `python -m experiments.epsilon_sweep` from the repository root. The [experiment](experiments/epsilon_sweep.py) tests eight fixed exploration rates on the same three arms. Each setting gets 100 fresh runs with distinct seeds. The three checkpoints come from the same runs, totaling eight million pulls.
+
+![Win rates at three checkpoints for each exploration probability](results/epsilon_sweep.png)
+
+| ε | 100 pulls | 1,000 pulls | 10,000 pulls | Final mean regret |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 51.79% | 52.23% | 52.27% | 1,780.26 |
+| 0.01 | 48.82% | 60.13% | 68.52% | **138.69** |
+| 0.05 | 57.94% | **66.57%** | **68.54%** | 155.47 |
+| 0.10 | 59.19% | 66.38% | 67.24% | 273.94 |
+| 0.20 | **61.73%** | 64.23% | 64.67% | 535.82 |
+| 0.30 | 58.22% | 61.87% | 61.85% | 805.84 |
+| 0.50 | 54.83% | 56.48% | 56.70% | 1,333.70 |
+| 1.00 | 44.39% | 43.20% | 43.30% | 2,667.39 |
+
+At 100 pulls, ε = 0.20 had the highest mean win rate. Extra exploration gives the agent more chances to discover B early. Once B leads, continued exploration can cost wins.
+
+At 10,000 pulls, ε = 0.05 and 0.01 were too close to rank confidently. Their observed gap was about 0.02 percentage points, compared with a standard error of about 0.19 points for the difference. The chart shows one standard error on either side of each mean. Regret uses true probability gaps, so its ranking can differ from observed wins.
+
+Download the [summary](results/epsilon_summary.csv) or inspect [individual runs and seeds](results/epsilon_runs.csv). The sweep uses different seeds from the three-policy comparison above.
