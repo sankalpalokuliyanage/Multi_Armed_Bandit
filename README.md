@@ -2,7 +2,7 @@
 
 How can an agent learn which machine pays out most often when it can only try one at a time?
 
-The demo gives a [greedy or random agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, win rate, and estimated action value (Q) for each arm, followed by the total reward.
+The demo gives a [greedy, random, or epsilon-greedy agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, win rate, and estimated action value (Q) for each arm, followed by the total reward.
 
 ## Run the simulation
 
@@ -11,6 +11,8 @@ From the repository root, run the following command in a terminal with Python 3 
 ```sh
 python main.py                 # Greedy by default
 python main.py --agent random  # Random baseline
+python main.py --agent epsilon-greedy  # Default epsilon of 0.1
+python main.py --agent epsilon-greedy --epsilon 0.25
 ```
 
 If you already have a virtual environment named `.venv` on Windows, you can use it directly in PowerShell.
@@ -43,6 +45,14 @@ For arm B, a random draw below 0.7 earns 1. Any other draw earns 0. This is a Be
 The greedy agent selects an arm with the highest current Q. It chooses uniformly among tied leaders. All three estimates start at zero, so every arm has an equal chance on the first pull.
 
 Try running the demo several times. Which machine gets the first win? With these binary rewards and zero initial values, **the first winning arm gets every remaining pull**. For example, if C wins once and then loses twice, its estimate drops to 1/3. A and B still have estimates of zero. Even though B has the highest true probability, the agent keeps choosing C.
+
+## Epsilon-greedy agent
+
+On each pull, the agent explores with probability ε by choosing uniformly from all arms. Otherwise, it uses the greedy rule, including random tie-breaking. Both paths update the selected arm's Q estimate.
+
+With ε = 0.1 and B as the sole leader, B has a 90% chance of selection through exploitation plus a 10% × 1/3 chance through exploration. That gives B about **93.33%** overall. A and C each get about 3.33%. In a short run, some arms may still go untried.
+
+Try `--epsilon 0` for pure greedy selection or `--epsilon 1` for uniform random selection.
 
 ## Random agent
 
@@ -77,7 +87,7 @@ Suppose arm B returns 1, 0, then 1. Pulls of A or C between these observations h
 | 2 | 0 | 0.5000 |
 | 3 | 1 | 0.6667 |
 
-With binary rewards, Q equals the observed win rate expressed as a fraction. The demo prints both so you can check the incremental calculation against wins divided by attempts. An untried arm displays `N/A`. Both agents update Q, but only the greedy agent uses it to choose actions.
+With binary rewards, Q equals the observed win rate expressed as a fraction. The demo prints both so you can check the incremental calculation against wins divided by attempts. An untried arm displays `N/A`. All three agents update Q. Greedy and epsilon-greedy use it to choose actions.
 
 ## Probability convergence experiment
 
@@ -106,5 +116,4 @@ This illustrates the **law of large numbers**. With independent pulls at a fixed
 
 ## Next steps
 
-- Add epsilon-greedy exploration so other arms still get a chance after the first win.
 - Compare random, greedy, and epsilon-greedy strategies by tracking cumulative reward.

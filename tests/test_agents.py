@@ -1,7 +1,35 @@
 import unittest
 from unittest.mock import patch
 
-from agents import GreedyAgent, RandomAgent
+from agents import EpsilonGreedyAgent, GreedyAgent, RandomAgent
+
+
+class EpsilonGreedyAgentTests(unittest.TestCase):
+    def test_default_threshold(self):
+        agent = EpsilonGreedyAgent(3)
+        agent.update(1, 1)
+        with patch("agents.random.random", side_effect=[0.09, 0.1]):
+            with patch("agents.random.randrange", return_value=2) as draw:
+                self.assertEqual(agent.select_action(), 2)
+                self.assertEqual(agent.select_action(), 1)
+                draw.assert_called_once_with(3)
+
+    def test_zero_always_exploits(self):
+        agent = EpsilonGreedyAgent(3, 0)
+        agent.update(2, 1)
+        with patch("agents.random.random", return_value=0):
+            self.assertEqual(agent.select_action(), 2)
+
+    def test_one_always_explores(self):
+        agent = EpsilonGreedyAgent(3, 1)
+        agent.update(2, 1)
+        with patch("agents.random.randrange", return_value=0):
+            self.assertEqual(agent.select_action(), 0)
+
+    def test_invalid_epsilon(self):
+        for epsilon in (-0.1, 1.1, float("nan")):
+            with self.assertRaises(ValueError):
+                EpsilonGreedyAgent(3, epsilon)
 
 
 class GreedyAgentTests(unittest.TestCase):

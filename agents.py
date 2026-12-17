@@ -38,3 +38,18 @@ class GreedyAgent(BanditAgent):
             if value == best_value
         ]
         return random.choice(best_actions)
+
+
+class EpsilonGreedyAgent(GreedyAgent):
+    """Explore uniformly with probability epsilon, otherwise act greedily."""
+
+    def __init__(self, num_arms: int, epsilon: float = 0.1):
+        super().__init__(num_arms)
+        if not 0 <= epsilon <= 1:
+            raise ValueError("Epsilon must be between 0 and 1.")
+        self.epsilon = epsilon
+
+    def select_action(self) -> int:
+        if random.random() < self.epsilon:
+            return random.randrange(self.num_arms)
+        return super().select_action()
