@@ -114,6 +114,23 @@ Each step between labeled ticks on the horizontal axis represents ten times as m
 
 This illustrates the **law of large numbers**. With independent pulls at a fixed probability, the running win rate tends toward that probability. It can still move away from 70% for a while. Change the seed in the experiment to see a different path.
 
+## Training and reward tracking
+
+Run `python simulation.py` from the project root to regenerate both CSV files. Each policy starts fresh 100 times, with 10,000 pulls per run. Each run has its own reproducible seed. The evaluator uses the true probabilities to score decisions. Agents receive only their chosen arm's reward.
+
+| Policy | Mean wins per run | Win rate | B selected | Mean cumulative regret |
+| --- | ---: | ---: | ---: | ---: |
+| Random | 4,331.61 | 43.32% | 33.30% | 2,667.15 |
+| Greedy | 5,510.25 | 55.10% | 58.00% | 1,500.20 |
+| Epsilon-greedy (ε = 0.1) | 6,723.16 | 67.23% | 93.13% | 273.59 |
+
+- [Training history](results/training.csv) averages each metric across 100 runs at the same pull number. Cumulative reward counts wins so far. Average reward divides wins by pulls. Optimal action percentage tracks how often the agent selected B.
+- [Individual runs](results/runs.csv) records the seed and final metrics for each run. Compare greedy runs to see how the first win affects later choices.
+- Cumulative regret sums the gap between the best win probability and the selected arm's probability (pseudo-regret). Choosing A adds 0.5, B adds 0, and C adds 0.3, regardless of the actual reward.
+- The Q columns track each arm's running estimate. Untried arms retain their initial zero in the CSV averages. This explains why greedy's mean Q for B is well below 0.7.
+
+In this experiment, epsilon-greedy earned the most reward. Its final mean estimates for A, B, and C were 0.198, 0.700, and 0.398.
+
 ## Next steps
 
-- Compare random, greedy, and epsilon-greedy strategies by tracking cumulative reward.
+- Plot reward, regret, and action values over time.
