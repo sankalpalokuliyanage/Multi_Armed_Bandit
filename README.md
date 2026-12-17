@@ -2,7 +2,7 @@
 
 How can an agent learn which machine pays out most often when it can only try one at a time?
 
-The demo tries three machines (arms) in the same order for ten rounds. Each arm gets ten pulls. The order stays fixed, so this example shows how the environment responds before we introduce a learning agent.
+The demo gives a [random agent](agents.py) 30 pulls across three machines (arms). It prints wins, attempts, and win rate for each arm, followed by the total reward.
 
 ## Run the simulation
 
@@ -35,7 +35,21 @@ reward = env.pull(1)  # Try arm B once.
 
 [MultiArmedBandit](bandit.py) creates one Bandit per probability. The available actions are integers from 0 through `env.num_arms - 1`. Each pull returns only the selected arm's reward. An agent can use that feedback without knowing the probabilities.
 
-For arm B, a random draw below 0.7 earns 1. Any other draw earns 0. This is a Bernoulli reward, so adding up rewards gives the number of wins. Run [main.py](main.py) several times. Does B always win the most in ten pulls per arm?
+For arm B, a random draw below 0.7 earns 1. Any other draw earns 0. This is a Bernoulli reward, so adding up rewards gives the number of wins.
+
+## Random agent
+
+In [main.py](main.py), the agent knows only how many arms are available.
+
+```python
+agent = RandomAgent(env.num_arms)
+action = agent.select_action()
+reward = env.pull(action)
+```
+
+Each arm has a 1 in 3 chance of selection on every pull. The same arm can be selected twice in a row. Even after a win, the agent keeps those odds unchanged.
+
+The expected reward per pull is (0.2 + 0.7 + 0.4) / 3, or about 0.433. Over 30 pulls, that gives **13 wins on average**. Individual runs vary. This gives us a baseline for comparing agents that learn from rewards.
 
 ## Probability convergence experiment
 
@@ -64,6 +78,5 @@ This illustrates the **law of large numbers**. With independent pulls at a fixed
 
 ## Next steps
 
-- Add a random agent to select one action per pull.
 - Estimate each arm's average reward from past pulls.
 - Compare random, greedy, and epsilon-greedy strategies by tracking cumulative reward.
