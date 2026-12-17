@@ -1,4 +1,4 @@
-![Bandit Lab — Three machines with win probabilities of 20%, 70%, and 40%](docs/bandit-lab.png)
+![Bandit Lab — Three machines with win probabilities of 20%, 70%, and 40%](docs/bandit-lab-three-arms.png)
 
 # Bandit Lab and the Multi-Armed Bandit
 
