@@ -2,7 +2,7 @@
 
 How can an agent learn which machine pays out most often when it can only try one at a time?
 
-This reinforcement learning project starts with **one machine**, also called an *arm*. The current simulation pulls it 10 times and prints each reward and the total number of wins. Choosing between multiple arms comes later.
+The demo tries three machines (arms) in the same order for ten rounds. Each arm gets ten pulls. The order stays fixed, so this example shows how the environment responds before we introduce a learning agent.
 
 ## Run the simulation
 
@@ -18,27 +18,28 @@ If you already have a virtual environment named `.venv` on Windows, you can use 
 .\.venv\Scripts\python.exe main.py
 ```
 
-## How a pull works
-
-In [main.py](main.py), these two settings control the experiment.
+## How actions select arms
 
 ```python
-machine = Bandit(probability=0.7)
-pulls = 10
+from bandit import MultiArmedBandit
+
+env = MultiArmedBandit([0.2, 0.7, 0.4])
+reward = env.pull(1)  # Try arm B once.
 ```
 
-Each call to [`machine.pull()`](bandit.py) draws a fresh random number between 0 (inclusive) and 1 (exclusive).
+| Action | Arm | Win probability |
+| ---: | --- | ---: |
+| 0 | A | 20% |
+| 1 | B | 70% |
+| 2 | C | 40% |
 
-| Random draw | Reward | Probability |
-| --- | --- | --- |
-| Below 0.7 | 1 (win) | 70% |
-| 0.7 or above | 0 (loss) | 30% |
+[MultiArmedBandit](bandit.py) creates one Bandit per probability. The available actions are integers from 0 through `env.num_arms - 1`. Each pull returns only the selected arm's reward. An agent can use that feedback without knowing the probabilities.
 
-This is a **Bernoulli reward**. The machine pays either 0 or 1, so the total reward equals the number of wins.
+For arm B, a random draw below 0.7 earns 1. Any other draw earns 0. This is a Bernoulli reward, so adding up rewards gives the number of wins. Run [main.py](main.py) several times. Does B always win the most in ten pulls per arm?
 
 ## Probability convergence experiment
 
-Run the program a few times. You might see `Total wins: 6/10` on one run and `Total wins: 8/10` on another. A 70% chance of winning means seven wins **on average** over repeated batches of ten pulls.
+The original single-arm experiment focuses on a machine with a 70% chance of winning.
 
 The [experiment](experiments/probability_convergence.py) tracks one continuous run. After each pull, it divides the total wins so far by the number of pulls. Run these commands from the repository root to install the plotting dependencies and recreate the graph.
 
@@ -63,6 +64,6 @@ This illustrates the **law of large numbers**. With independent pulls at a fixed
 
 ## Next steps
 
-- Give each arm a different win probability.
+- Add a random agent to select one action per pull.
 - Estimate each arm's average reward from past pulls.
 - Compare random, greedy, and epsilon-greedy strategies by tracking cumulative reward.
